@@ -4,7 +4,7 @@
 
 local lexer = require('lexer')
 local token, word_match = lexer.token, lexer.word_match
-local P, S = lpeg.P, lpeg.S
+local P, S, C = lpeg.P, lpeg.S, lpeg.C
 
 local lex = lexer.new('zig')
 
@@ -69,7 +69,8 @@ lex:add_rule('function', token(lexer.FUNCTION, '@' * word_match{
 -- Strings.
 local sq_str = P('L')^-1 * lexer.range("'", true)
 local dq_str = P('L')^-1 * lexer.range('"', true)
-lex:add_rule('string', token(lexer.STRING, sq_str + dq_str))
+local ml_str = C(P("\\") * (1 - P("\n"))^0)
+lex:add_rule('string', token(lexer.STRING, sq_str + dq_str + ml_str))
 
 -- Identifiers.
 lex:add_rule('identifier', token(lexer.IDENTIFIER, lexer.word))
