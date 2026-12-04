@@ -69,7 +69,8 @@ lex:add_rule('function', token(lexer.FUNCTION, '@' * word_match{
 -- Strings.
 local sq_str = P('L')^-1 * lexer.range("'", true)
 local dq_str = P('L')^-1 * lexer.range('"', true)
-lex:add_rule('string', token(lexer.STRING, sq_str + dq_str))
+local ml_str = lexer.to_eol('\\\\')
+lex:add_rule('string', token(lexer.STRING, sq_str + dq_str + ml_str))
 
 -- Identifiers.
 lex:add_rule('identifier', token(lexer.IDENTIFIER, lexer.word))
