@@ -1370,6 +1370,10 @@ function test_markdown_indented_markers()
 		LIST, '* ', DEFAULT, 'list', LIST, '* ', DEFAULT, 'child', LIST, '1. ', DEFAULT, 'nested'
 	})
 	assert_lex(md, '\t---\r\n\t* item', {CODE, '---', CODE, '* item'})
+	assert_lex(md, '* parent\n    ---\n\nText\n\n    ---\n\n* child\n', {
+		LIST, '* ', DEFAULT, 'parent', 'hr', '---\n', DEFAULT, 'Text', CODE, '---',
+		LIST, '* ', DEFAULT, 'child'
+	})
 	local tags = md:lex(('    * code\n'):rep(5000))
 	local count = 0
 	for i = 1, #tags, 2 do if tags[i] == CODE then count = count + 1 end end
