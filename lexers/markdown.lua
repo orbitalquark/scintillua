@@ -16,16 +16,6 @@ local function h(n)
 end
 lex:add_rule('header', h(6) + h(5) + h(4) + h(3) + h(2) + h(1))
 
-lex:add_rule('hr',
-	lex:tag('hr', lpeg.Cmt(lexer.starts_line(lpeg.C(S('*-_')), true), function(input, index, c)
-		local line = input:match('[^\r\n]*', index):gsub('[ \t]', '')
-		if line:find('[^' .. c .. ']') or #line < 2 then return nil end
-		return (select(2, input:find('\r?\n', index)) or #input) + 1 -- include \n for eolfilled styles
-	end)))
-
-lex:add_rule('list', lex:tag(lexer.LIST,
-	lexer.starts_line(lexer.digit^1 * '.' + S('*+-'), true) * S(' \t')))
-
 local hspace = lexer.space - '\n'
 local blank_line = '\n' * hspace^0 * ('\n' + P(-1))
 
@@ -64,6 +54,23 @@ local code_line = lexer.starts_line((B('    ') + B('\t')), true) * lpeg.P(functi
 	return true -- if all else fails, it is probably a code block
 end) * lexer.to_eol()
 
+-- Check the paragraph once, then consume its consecutive indented lines without
+-- walking back to the start for every list marker or horizontal rule.
+local indent = (P('    ') + P('\t')) * S(' \t')^0
+local continuation = lex:tag(lexer.WHITESPACE, lexer.newline) *
+	lex:tag(lexer.WHITESPACE, indent) * lex:tag(lexer.CODE, lexer.to_eol())
+lex:add_rule('indented_code', lex:tag(lexer.CODE, code_line) * continuation^0)
+
+lex:add_rule('hr',
+	lex:tag('hr', lpeg.Cmt(lexer.starts_line(lpeg.C(S('*-_')), true), function(input, index, c)
+		local line = input:match('[^\r\n]*', index):gsub('[ \t]', '')
+		if line:find('[^' .. c .. ']') or #line < 2 then return nil end
+		return (select(2, input:find('\r?\n', index)) or #input) + 1 -- include \n for eolfilled styles
+	end)))
+
+lex:add_rule('list', lex:tag(lexer.LIST,
+	lexer.starts_line(lexer.digit^1 * '.' + S('*+-'), true) * S(' \t')))
+
 local code_block = lexer.range(lexer.starts_line('```', true),
 	'\n' * hspace^0 * '```' * hspace^0 * ('\n' + P(-1))) +
 	lexer.range(lexer.starts_line('~~~', true), '\n' * hspace^0 * '~~~' * hspace^0 * ('\n' + P(-1)))
@@ -74,7 +81,7 @@ local code_inline = lpeg.Cmt(lpeg.C(P('`')^1), function(input, index, bt)
 	return (e or #input) + 1
 end)
 
-lex:add_rule('block_code', lex:tag(lexer.CODE, code_line + code_block + code_inline))
+lex:add_rule('block_code', lex:tag(lexer.CODE, code_block + code_inline))
 
 lex:add_rule('blockquote', lex:tag(lexer.STRING, lexer.starts_line('>', true)))
 

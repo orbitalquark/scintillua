@@ -1360,6 +1360,22 @@ function test_markdown()
 	assert_lex(md, code, tags)
 end
 
+function test_markdown_indented_markers()
+	local md = lexer.load('markdown')
+	assert_lex(md, 'Text\n\n    This\n    * Whole\n    + Paragraph\n    - Should\n    1. Item\n    ---\n\n---\n', {
+		DEFAULT, 'Text', CODE, 'This', CODE, '* Whole', CODE, '+ Paragraph', CODE, '- Should',
+		CODE, '1. Item', CODE, '---', 'hr', '---\n'
+	})
+	assert_lex(md, '* list\n    * child\n\n    1. nested', {
+		LIST, '* ', DEFAULT, 'list', LIST, '* ', DEFAULT, 'child', LIST, '1. ', DEFAULT, 'nested'
+	})
+	assert_lex(md, '\t---\r\n\t* item', {CODE, '---', CODE, '* item'})
+	local tags = md:lex(('    * code\n'):rep(5000))
+	local count = 0
+	for i = 1, #tags, 2 do if tags[i] == CODE then count = count + 1 end end
+	assert(count == 5000)
+end
+
 -- Tests Markdown's custom folder for headers.
 function test_markdown_folding()
 	local md = lexer.load('markdown')
