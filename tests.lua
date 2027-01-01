@@ -1285,6 +1285,18 @@ function test_cpp()
 	assert_lex(cpp, code, tags)
 end
 
+function test_javascript_templates()
+	local js = lexer.load('javascript')
+	for _, template in ipairs{
+		'`a${`b`}c`', '`a${{x: `b${`c`}`}.x}d`', [=[`\`\${literal}`]=],
+		[=[`${"}" + '`' + /* } */ `nested`}`]=], '`${/}/.test(x) ? `yes` : `no`}`',
+		'`${a / b // }\n + `c`}\nend`', ('`${'):rep(3000) .. 'x' .. ('}`'):rep(3000)
+	} do
+		assert_lex(js, template .. '; x', {STRING, template, OPERATOR, ';', IDENTIFIER, 'x'})
+	end
+	assert_lex(js, '`a${`unfinished', {STRING, '`a${`unfinished'})
+end
+
 -- Tests the Markdown lexer with embedded HTML.
 function test_markdown()
 	local md = lexer.load('markdown')

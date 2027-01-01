@@ -33,9 +33,36 @@ lex:add_rule('comment', lex:tag(lexer.COMMENT, line_comment + block_comment))
 -- Strings.
 local sq_str = lexer.range("'")
 local dq_str = lexer.range('"')
-local bq_str = lexer.range('`')
-local string = lex:tag(lexer.STRING, sq_str + dq_str + bq_str)
 local regex_str = lexer.after_set('+-*%^!=&|?:;,([{<>', lexer.range('/', true) * S('igm')^0)
+-- Keep the entire template styled as a string. Skip quoted text and comments
+-- inside expressions, where braces and backticks may just be literal text.
+local literal = sq_str + dq_str + line_comment + block_comment + regex_str
+local text = (P('\\') * lexer.any + (lexer.any - P('${') - S('`\\')))^0
+local bq_str = P('`') * P(function(input, pos)
+	-- Track brace depth per template without recursing on the LPeg stack.
+	local depth, outer = 0, {}
+	while pos <= #input do
+		if depth == 0 then
+			pos = text:match(input, pos)
+			if input:sub(pos, pos) == '`' then
+				if #outer == 0 then return pos + 1 end
+				depth, pos = table.remove(outer), pos + 1
+			elseif input:sub(pos, pos + 1) == '${' then
+				depth, pos = 1, pos + 2
+			else
+				return #input + 1
+			end
+		else
+			local c = input:sub(pos, pos)
+			if c == '`' then outer[#outer + 1], depth = depth, 0
+			elseif c == '{' then depth = depth + 1
+			elseif c == '}' then depth = depth - 1 end
+			pos = literal:match(input, pos) or pos + 1
+		end
+	end
+	return pos
+end)
+local string = lex:tag(lexer.STRING, sq_str + dq_str + bq_str)
 local regex = lex:tag(lexer.REGEX, regex_str)
 lex:add_rule('string', string + regex)
 
