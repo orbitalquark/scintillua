@@ -1290,6 +1290,8 @@ function test_javascript_templates()
 	for _, template in ipairs{
 		'`a${`b`}c`', '`a${{x: `b${`c`}`}.x}d`', [=[`\`\${literal}`]=],
 		[=[`${"}" + '`' + /* } */ `nested`}`]=], '`${/}/.test(x) ? `yes` : `no`}`',
+		[=[`${name.replace(/^(@[^/]+\/)?/, '$1create-')}@${version}`]=],
+		[=[`${/[/}`]/.test(s) ? `a` : `b`}`]=],
 		'`${a / b // }\n + `c`}\nend`', ('`${'):rep(3000) .. 'x' .. ('}`'):rep(3000)
 	} do
 		assert_lex(js, template .. '; x', {STRING, template, OPERATOR, ';', IDENTIFIER, 'x'})
