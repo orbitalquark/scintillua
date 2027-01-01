@@ -1295,6 +1295,12 @@ function test_javascript_templates()
 		assert_lex(js, template .. '; x', {STRING, template, OPERATOR, ';', IDENTIFIER, 'x'})
 	end
 	assert_lex(js, '`a${`unfinished', {STRING, '`a${`unfinished'})
+	local template = '`a${`b`}c`'
+	assert_lex(lexer.load('typescript'), template .. ';', {STRING, template, OPERATOR, ';'})
+	assert_lex(lexer.load('html'), '<script>' .. template .. ';</script>', {
+		TAG .. '.chars', '<', TAG, 'script', TAG .. '.chars', '>', STRING, template, OPERATOR, ';',
+		TAG .. '.chars', '</', TAG, 'script', TAG .. '.chars', '>'
+	})
 end
 
 -- Tests the Markdown lexer with embedded HTML.
