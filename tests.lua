@@ -1285,6 +1285,26 @@ function test_cpp()
 	assert_lex(cpp, code, tags)
 end
 
+function test_javascript_templates()
+	local js = lexer.load('javascript')
+	for _, template in ipairs{
+		'`a${`b`}c`', '`a${{x: `b${`c`}`}.x}d`', [=[`\`\${literal}`]=],
+		[=[`${"}" + '`' + /* } */ `nested`}`]=], '`${/}/.test(x) ? `yes` : `no`}`',
+		[=[`${name.replace(/^(@[^/]+\/)?/, '$1create-')}@${version}`]=],
+		[=[`${/[/}`]/.test(s) ? `a` : `b`}`]=],
+		'`${a / b // }\n + `c`}\nend`', ('`${'):rep(3000) .. 'x' .. ('}`'):rep(3000)
+	} do
+		assert_lex(js, template .. '; x', {STRING, template, OPERATOR, ';', IDENTIFIER, 'x'})
+	end
+	assert_lex(js, '`a${`unfinished', {STRING, '`a${`unfinished'})
+	local template = '`a${`b`}c`'
+	assert_lex(lexer.load('typescript'), template .. ';', {STRING, template, OPERATOR, ';'})
+	assert_lex(lexer.load('html'), '<script>' .. template .. ';</script>', {
+		TAG .. '.chars', '<', TAG, 'script', TAG .. '.chars', '>', STRING, template, OPERATOR, ';',
+		TAG .. '.chars', '</', TAG, 'script', TAG .. '.chars', '>'
+	})
+end
+
 -- Tests the Markdown lexer with embedded HTML.
 function test_markdown()
 	local md = lexer.load('markdown')
